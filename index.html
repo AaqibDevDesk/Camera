@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Advanced Camera WebApp</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #4285f4;
+            --secondary-color: #34a853;
+            --danger-color: #ea4335;
+            --dark-color: #202124;
+            --light-color: #f8f9fa;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--dark-color);
+            color: white;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .header {
+            padding: 15px;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .logo {
+            font-weight: 500;
+            font-size: 1.2rem;
+        }
+        
+        .settings-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        
+        .camera-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .camera-view {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .camera-feed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+        
+        .camera-feed.front {
+            transform: scaleX(1);
+        }
+        
+        .dual-view {
+            display: flex;
+            height: 100%;
+        }
+        
+        .dual-view .camera-view {
+            flex: 1;
+            position: relative;
+        }
+        
+        .controls {
+            padding: 15px;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .main-controls {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 30px;
+        }
+        
+        .control-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+            transition: all 0.3s;
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .capture-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background-color: white;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            position: relative;
+        }
+        
+        .capture-btn.video-recording {
+            background-color: var(--danger-color);
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(234, 67, 53, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(234, 67, 53, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(234, 67, 53, 0); }
+        }
+        
+        .secondary-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .mode-switcher {
+            display: flex;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        
+        .mode-btn {
+            padding: 8px 15px;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        
+        .mode-btn.active {
+            background-color: var(--primary-color);
+        }
+        
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .zoom-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        
+        .zoom-level {
+            font-size: 0.9rem;
+            min-width: 40px;
+            text-align: center;
+        }
+        
+        .settings-panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 20;
+            padding: 20px;
+            transform: translateY(-100%);
+            transition: transform 0.3s;
+            overflow-y: auto;
+        }
+        
+        .settings-panel.show {
+            transform: translateY(0);
+        }
+        
+        .settings-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .settings-title {
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+        
+        .close-settings {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+        
+        .settings-section {
+            margin-bottom: 25px;
+        }
+        
+        .settings-section-title {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+        
+        .setting-option {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .setting-label {
+            font-size: 0.9rem;
+        }
+        
+        .setting-select {
+            background-color: var(--dark-color);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background-color: var(--primary-color);
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        
+        .gallery-preview {
+            position: absolute;
+            bottom: 100px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            border: 2px solid white;
+            border-radius: 5px;
+            overflow: hidden;
+            z-index: 15;
+            background-color: black;
+        }
+        
+        .gallery-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .recording-timer {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background-color: rgba(234, 67, 53, 0.7);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            display: none;
+            align-items: center;
+            gap: 5px;
+            z-index: 15;
+        }
+        
+        .recording-timer.show {
+            display: flex;
+        }
+        
+        .flash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: white;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+        
+        .flash.active {
+            animation: flash 0.5s;
+        }
+        
+        @keyframes flash {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        .resolution-info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            z-index: 15;
+        }
+        
+        @media (max-width: 480px) {
+            .control-btn {
+                font-size: 1.3rem;
+                width: 45px;
+                height: 45px;
+            }
+            
+            .capture-btn {
+                width: 65px;
+                height: 65px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">Advanced Camera</div>
+        <button class="settings-btn" id="settingsBtn">
+            <i class="fas fa-cog"></i>
+        </button>
+    </div>
+    
+    <div class="camera-container">
+        <div class="camera-view" id="cameraView">
+            <video class="camera-feed" id="cameraFeed" autoplay playsinline></video>
+            <div class="flash" id="flash"></div>
+            <div class="resolution-info" id="resolutionInfo"></div>
+        </div>
+        
+        <div class="recording-timer" id="recordingTimer">
+            <i class="fas fa-circle"></i>
+            <span id="timerDisplay">00:00</span>
+        </div>
+        
+        <div class="gallery-preview" id="galleryPreview">
+            <img id="lastMediaThumb" src="" alt="Last capture">
+        </div>
+    </div>
+    
+    <div class="controls">
+        <div class="main-controls">
+            <button class="control-btn" id="switchCameraBtn">
+                <i class="fas fa-camera-retro"></i>
+            </button>
+            <button class="control-btn capture-btn" id="captureBtn"></button>
+            <button class="control-btn" id="dualViewBtn">
+                <i class="fas fa-columns"></i>
+            </button>
+        </div>
+        
+        <div class="secondary-controls">
+            <div class="mode-switcher">
+                <button class="mode-btn active" id="photoModeBtn">Photo</button>
+                <button class="mode-btn" id="videoModeBtn">Video</button>
+            </div>
+            
+            <div class="zoom-controls">
+                <button class="zoom-btn" id="zoomOutBtn">
+                    <i class="fas fa-search-minus"></i>
+                </button>
+                <div class="zoom-level" id="zoomLevel">1x</div>
+                <button class="zoom-btn" id="zoomInBtn">
+                    <i class="fas fa-search-plus"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="settings-panel" id="settingsPanel">
+        <div class="settings-header">
+            <div class="settings-title">Camera Settings</div>
+            <button class="close-settings" id="closeSettingsBtn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        
+        <div class="settings-section">
+            <div class="settings-section-title">Video Settings</div>
+            <div class="setting-option">
+                <div class="setting-label">Video Quality</div>
+                <select class="setting-select" id="videoQualitySelect">
+                    <option value="high">High (1080p)</option>
+                    <option value="medium">Medium (720p)</option>
+                    <option value="low">Low (480p)</option>
+                </select>
+            </div>
+            <div class="setting-option">
+                <div class="setting-label">Frame Rate</div>
+                <select class="setting-select" id="frameRateSelect">
+                    <option value="30">30 fps</option>
+                    <option value="24">24 fps</option>
+                    <option value="60">60 fps (if available)</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="settings-section">
+            <div class="settings-section-title">Photo Settings</div>
+            <div class="setting-option">
+                <div class="setting-label">Photo Quality</div>
+                <select class="setting-select" id="photoQualitySelect">
+                    <option value="high">High (Max resolution)</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                </select>
+            </div>
+            <div class="setting-option">
+                <div class="setting-label">Flash Mode</div>
+                <select class="setting-select" id="flashModeSelect">
+                    <option value="auto">Auto</option>
+                    <option value="on">On</option>
+                    <option value="off">Off</option>
+                </select>
+            </div>
+        </div>
+        
+        <div class="settings-section">
+            <div class="settings-section-title">Advanced</div>
+            <div class="setting-option">
+                <div class="setting-label">Show Resolution Info</div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="showResolutionToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="setting-option">
+                <div class="setting-label">Grid Lines</div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="gridLinesToggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="setting-option">
+                <div class="setting-label">Save to Gallery</div>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="saveToGalleryToggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>
